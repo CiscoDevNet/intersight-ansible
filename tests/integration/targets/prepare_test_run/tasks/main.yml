@@ -2,4 +2,5 @@
 - name: Import integration_config.yml
   ansible.builtin.include_vars:
     file: "{{ role_path }}/integration_config.yml"
+  register: import_integration_config_yml_result
   ignore_errors: true

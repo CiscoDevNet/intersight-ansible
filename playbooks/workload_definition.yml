@@ -139,5 +139,5 @@
       register: workload_definition_result
 
     - name: Display Workload Definition Result
-      debug:
+      ansible.builtin.debug:
         var: workload_definition_result

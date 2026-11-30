@@ -67,6 +67,8 @@ jobs:
           fi
 
   integration:
+    environment:
+      name: ${{ github.event_name == 'pull_request_target' && 'ci-protection-env' || '' }}
     name: >-
       ${{ (github.event_name == 'schedule' || github.event.inputs.run_all_tests == 'true') &&
       'Weekly Regression Integration (Ⓐ' || 'Integration (Ⓐ' }}${{ matrix.ansible }})
@@ -87,6 +89,7 @@ jobs:
           - stable-2.19
           - stable-2.20
           - stable-2.21
+          - stable-2.22
     outputs:
       results: ${{ steps.test-results.outputs.results }}
     steps:

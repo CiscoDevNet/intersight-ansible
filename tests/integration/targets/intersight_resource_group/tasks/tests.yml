@@ -1,236 +1,239 @@
 ---
-- block:
-  - name: Define anchor for Intersight API login info
-    ansible.builtin.set_fact:
-      api_info: &api_info
-        api_private_key: "{{ api_private_key }}"
-        api_key_id: "{{ api_key_id }}"
-        api_uri: "{{ api_uri | default(omit) }}"
-        validate_certs: "{{ validate_certs | default(omit) }}"
+- name: Run intersight resource group tests 1
+  block:
+    - name: Define anchor for Intersight API login info
+      ansible.builtin.set_fact:
+        api_info: &api_info
+          api_private_key: "{{ api_private_key }}"
+          api_key_id: "{{ api_key_id }}"
+          api_uri: "{{ api_uri | default(omit) }}"
+          validate_certs: "{{ validate_certs | default(omit) }}"
 
-  - name: Make sure Env is clean
-    cisco.intersight.intersight_resource_group:
-      <<: *api_info
-      name: "{{ item }}"
-      state: absent
-    loop:
-      - test_rg
-      - test_rg_subtargets
+    - name: Make sure Env is clean
+      cisco.intersight.intersight_resource_group:
+        <<: *api_info
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - test_rg
+        - test_rg_subtargets
 
   # -- Lookup test domain for resource tests --
 
-  - name: Find an Intersight-managed UCS domain target
-    cisco.intersight.intersight_rest_api:
-      <<: *api_info
-      resource_path: /asset/Targets
-      query_params:
-        $filter: "TargetType eq 'UCSFIISM'"
-        $select: "Name,RegisteredDevice"
-        $expand: "RegisteredDevice($select=Moid)"
-        $top: 1
-    register: domain_target_result
+    - name: Find an Intersight-managed UCS domain target
+      cisco.intersight.intersight_rest_api:
+        <<: *api_info
+        resource_path: /asset/Targets
+        query_params:
+          $filter: "TargetType eq 'UCSFIISM'"
+          $select: "Name,RegisteredDevice"
+          $expand: "RegisteredDevice($select=Moid)"
+          $top: 1
+      register: domain_target_result
 
-  - name: Set domain target name
-    ansible.builtin.set_fact:
-      test_domain_name: "{{ domain_target_result.api_response.Name | default('') }}"
-      test_domain_reg_moid: "{{ domain_target_result.api_response.RegisteredDevice.Moid | default('') }}"
-    when: domain_target_result.api_response.Name is defined
+    - name: Set domain target name
+      ansible.builtin.set_fact:
+        test_domain_name: "{{ domain_target_result.api_response.Name | default('') }}"
+        test_domain_reg_moid: "{{ domain_target_result.api_response.RegisteredDevice.Moid | default('') }}"
+      when: domain_target_result.api_response.Name is defined
 
   # -- Domain-dependent tests --
 
-  - block:
-    - name: Create Resource Group - check-mode
-      cisco.intersight.intersight_resource_group:
-        <<: *api_info
-        name: test_rg
-        description: "Test resource group"
-        resources:
-          - domain_name: "{{ test_domain_name }}"
-      check_mode: true
-      register: create_check_mode
+    - name: Run intersight resource group tests 2
+      when: test_domain_name | default('') != ''
 
-    - name: Verify check-mode did not create resource
-      ansible.builtin.assert:
-        that:
-          - create_check_mode is changed
-          - create_check_mode.api_response == {}
+      block:
+        - name: Create Resource Group - check-mode
+          cisco.intersight.intersight_resource_group:
+            <<: *api_info
+            name: test_rg
+            description: "Test resource group"
+            resources:
+              - domain_name: "{{ test_domain_name }}"
+          check_mode: true
+          register: create_check_mode
 
-    - name: Create Resource Group with domain resource
-      cisco.intersight.intersight_resource_group:
-        <<: *api_info
-        name: test_rg
-        description: "Test resource group with domain"
-        resources:
-          - domain_name: "{{ test_domain_name }}"
-      register: create_result
+        - name: Verify check-mode did not create resource
+          ansible.builtin.assert:
+            that:
+              - create_check_mode is changed
+              - create_check_mode.api_response == {}
 
-    - name: Fetch info after creation
-      cisco.intersight.intersight_resource_group_info:
-        <<: *api_info
-        name: test_rg
-      register: create_info
+        - name: Create Resource Group with domain resource
+          cisco.intersight.intersight_resource_group:
+            <<: *api_info
+            name: test_rg
+            description: "Test resource group with domain"
+            resources:
+              - domain_name: "{{ test_domain_name }}"
+          register: create_result
 
-    - name: Verify creation and enriched info
-      ansible.builtin.assert:
-        that:
-          - create_result.changed
-          - create_info.api_response[0].Name == 'test_rg'
-          - create_info.api_response[0].Description == 'Test resource group with domain'
-          - create_info.api_response[0].domains | length == 1
-          - create_info.api_response[0].domains[0] == test_domain_name
-          - create_info.api_response[0].sub_targets | length == 0
+        - name: Fetch info after creation
+          cisco.intersight.intersight_resource_group_info:
+            <<: *api_info
+            name: test_rg
+          register: create_info
 
-    - name: Create Resource Group with domain resource (idempotency)
-      cisco.intersight.intersight_resource_group:
-        <<: *api_info
-        name: test_rg
-        description: "Test resource group with domain"
-        resources:
-          - domain_name: "{{ test_domain_name }}"
-      register: create_idempotent
+        - name: Verify creation and enriched info
+          ansible.builtin.assert:
+            that:
+              - create_result.changed
+              - create_info.api_response[0].Name == 'test_rg'
+              - create_info.api_response[0].Description == 'Test resource group with domain'
+              - create_info.api_response[0].domains | length == 1
+              - create_info.api_response[0].domains[0] == test_domain_name
+              - create_info.api_response[0].sub_targets | length == 0
 
-    - name: Verify idempotency
-      ansible.builtin.assert:
-        that:
-          - not create_idempotent.changed
+        - name: Create Resource Group with domain resource (idempotency)
+          cisco.intersight.intersight_resource_group:
+            <<: *api_info
+            name: test_rg
+            description: "Test resource group with domain"
+            resources:
+              - domain_name: "{{ test_domain_name }}"
+          register: create_idempotent
 
-    - name: Delete Resource Group
-      cisco.intersight.intersight_resource_group:
-        <<: *api_info
-        name: test_rg
-        state: absent
-      register: delete_result
+        - name: Verify idempotency
+          ansible.builtin.assert:
+            that:
+              - not create_idempotent.changed
 
-    - name: Verify deletion
-      ansible.builtin.assert:
-        that:
-          - delete_result.changed
+        - name: Delete Resource Group
+          cisco.intersight.intersight_resource_group:
+            <<: *api_info
+            name: test_rg
+            state: absent
+          register: delete_result
 
-    - name: Delete Resource Group again (idempotency)
-      cisco.intersight.intersight_resource_group:
-        <<: *api_info
-        name: test_rg
-        state: absent
-      register: delete_idempotent
+        - name: Verify deletion
+          ansible.builtin.assert:
+            that:
+              - delete_result.changed
 
-    - name: Verify delete idempotency
-      ansible.builtin.assert:
-        that:
-          - not delete_idempotent.changed
+        - name: Delete Resource Group again (idempotency)
+          cisco.intersight.intersight_resource_group:
+            <<: *api_info
+            name: test_rg
+            state: absent
+          register: delete_idempotent
 
-    when: test_domain_name | default('') != ''
+        - name: Verify delete idempotency
+          ansible.builtin.assert:
+            that:
+              - not delete_idempotent.changed
 
-  - name: Skip domain tests if no UCSFIISM target available
-    ansible.builtin.debug:
-      msg: "No Intersight-managed UCS domain target found - skipping domain resource tests"
-    when: test_domain_name | default('') == ''
+    - name: Skip domain tests if no UCSFIISM target available
+      ansible.builtin.debug:
+        msg: "No Intersight-managed UCS domain target found - skipping domain resource tests"
+      when: test_domain_name | default('') == ''
 
   # -- Lookup server serials for sub-targets tests --
 
-  - name: Find Intersight-managed servers for sub-targets test
-    cisco.intersight.intersight_rest_api:
-      <<: *api_info
-      resource_path: /compute/PhysicalSummaries
-      return_list: true
-      query_params:
-        $filter: "ManagementMode eq 'Intersight'"
-        $select: "Serial,SourceObjectType"
-        $top: 2
-    register: server_lookup_result
+    - name: Find Intersight-managed servers for sub-targets test
+      cisco.intersight.intersight_rest_api:
+        <<: *api_info
+        resource_path: /compute/PhysicalSummaries
+        return_list: true
+        query_params:
+          $filter: "ManagementMode eq 'Intersight'"
+          $select: "Serial,SourceObjectType"
+          $top: 2
+      register: server_lookup_result
 
-  - name: Set test server serials
-    ansible.builtin.set_fact:
-      test_server_serials: "{{ server_lookup_result.api_response | map(attribute='Serial') | list }}"
-    when: server_lookup_result.api_response | length > 0
+    - name: Set test server serials
+      ansible.builtin.set_fact:
+        test_server_serials: "{{ server_lookup_result.api_response | map(attribute='Serial') | list }}"
+      when: server_lookup_result.api_response | length > 0
 
   # -- Sub-targets tests --
 
-  - block:
-    - name: Create Resource Group with sub-targets
-      cisco.intersight.intersight_resource_group:
-        <<: *api_info
-        name: test_rg_subtargets
-        description: "Resource group with sub-targets"
-        resources:
-          - domain_name: "sub-targets-domain"
-            sub_targets: "{{ test_server_serials }}"
-      register: subtargets_create
+    - name: Run intersight resource group tests 3
+      when: test_server_serials | default([]) | length > 0
 
-    - name: Fetch info after sub-targets creation
-      cisco.intersight.intersight_resource_group_info:
-        <<: *api_info
-        name: test_rg_subtargets
-      register: subtargets_info
+      block:
+        - name: Create Resource Group with sub-targets
+          cisco.intersight.intersight_resource_group:
+            <<: *api_info
+            name: test_rg_subtargets
+            description: "Resource group with sub-targets"
+            resources:
+              - domain_name: "sub-targets-domain"
+                sub_targets: "{{ test_server_serials }}"
+          register: subtargets_create
 
-    - name: Verify sub-targets creation
-      ansible.builtin.assert:
-        that:
-          - subtargets_create.changed
-          - subtargets_info.api_response[0].Name == 'test_rg_subtargets'
-          - subtargets_info.api_response[0].domains | length == 0
-          - subtargets_info.api_response[0].sub_targets | length == test_server_serials | length
-          - subtargets_info.api_response[0].sub_targets | map(attribute='serial') | sort == test_server_serials | sort
+        - name: Fetch info after sub-targets creation
+          cisco.intersight.intersight_resource_group_info:
+            <<: *api_info
+            name: test_rg_subtargets
+          register: subtargets_info
 
-    - name: Create Resource Group with sub-targets (idempotency)
-      cisco.intersight.intersight_resource_group:
-        <<: *api_info
-        name: test_rg_subtargets
-        description: "Resource group with sub-targets"
-        resources:
-          - domain_name: "sub-targets-domain"
-            sub_targets: "{{ test_server_serials }}"
-      register: subtargets_idempotent
+        - name: Verify sub-targets creation
+          ansible.builtin.assert:
+            that:
+              - subtargets_create.changed
+              - subtargets_info.api_response[0].Name == 'test_rg_subtargets'
+              - subtargets_info.api_response[0].domains | length == 0
+              - subtargets_info.api_response[0].sub_targets | length == test_server_serials | length
+              - subtargets_info.api_response[0].sub_targets | map(attribute='serial') | sort == test_server_serials | sort
 
-    - name: Verify sub-targets idempotency
-      ansible.builtin.assert:
-        that:
-          - not subtargets_idempotent.changed
+        - name: Create Resource Group with sub-targets (idempotency)
+          cisco.intersight.intersight_resource_group:
+            <<: *api_info
+            name: test_rg_subtargets
+            description: "Resource group with sub-targets"
+            resources:
+              - domain_name: "sub-targets-domain"
+                sub_targets: "{{ test_server_serials }}"
+          register: subtargets_idempotent
 
-    - name: Delete Resource Group with sub-targets
-      cisco.intersight.intersight_resource_group:
-        <<: *api_info
-        name: test_rg_subtargets
-        state: absent
-      register: subtargets_delete
+        - name: Verify sub-targets idempotency
+          ansible.builtin.assert:
+            that:
+              - not subtargets_idempotent.changed
 
-    - name: Verify sub-targets deletion
-      ansible.builtin.assert:
-        that:
-          - subtargets_delete.changed
+        - name: Delete Resource Group with sub-targets
+          cisco.intersight.intersight_resource_group:
+            <<: *api_info
+            name: test_rg_subtargets
+            state: absent
+          register: subtargets_delete
 
-    when: test_server_serials | default([]) | length > 0
+        - name: Verify sub-targets deletion
+          ansible.builtin.assert:
+            that:
+              - subtargets_delete.changed
 
-  - name: Skip sub-targets tests if no servers available
-    ansible.builtin.debug:
-      msg: "No Intersight-managed servers found - skipping sub-targets tests"
-    when: test_server_serials | default([]) | length == 0
+    - name: Skip sub-targets tests if no servers available
+      ansible.builtin.debug:
+        msg: "No Intersight-managed servers found - skipping sub-targets tests"
+      when: test_server_serials | default([]) | length == 0
 
   # -- Validation and error tests (no domain needed) --
 
-  - name: Test validation - present without resources (should fail)
-    cisco.intersight.intersight_resource_group:
-      <<: *api_info
-      name: test_rg_validation
-    register: validation_fail
-    failed_when:
-      - validation_fail.failed == false
+    - name: Test validation - present without resources (should fail)
+      cisco.intersight.intersight_resource_group:
+        <<: *api_info
+        name: test_rg_validation
+      register: validation_fail
+      failed_when:
+        - validation_fail.failed == false
 
-  - name: Test error - invalid domain name (should fail)
-    cisco.intersight.intersight_resource_group:
-      <<: *api_info
-      name: test_rg
-      resources:
-        - domain_name: "nonexistent-domain-xyz-12345"
-    register: invalid_domain_result
-    failed_when:
-      - invalid_domain_result.failed == false
+    - name: Test error - invalid domain name (should fail)
+      cisco.intersight.intersight_resource_group:
+        <<: *api_info
+        name: test_rg
+        resources:
+          - domain_name: "nonexistent-domain-xyz-12345"
+      register: invalid_domain_result
+      failed_when:
+        - invalid_domain_result.failed == false
 
   always:
-  - name: Remove all test Resource Groups
-    cisco.intersight.intersight_resource_group:
-      <<: *api_info
-      name: "{{ item }}"
-      state: absent
-    loop:
-      - test_rg
-      - test_rg_subtargets
+    - name: Remove all test Resource Groups
+      cisco.intersight.intersight_resource_group:
+        <<: *api_info
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - test_rg
+        - test_rg_subtargets

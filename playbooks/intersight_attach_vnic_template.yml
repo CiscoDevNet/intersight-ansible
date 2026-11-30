@@ -33,14 +33,14 @@
       register: template_resp
     # Get LAN Connectivity Policy Moid
     - name: "Get LAN Connectivity Policy Moid"
-      intersight_rest_api:
+      cisco.intersight.intersight_rest_api:
         resource_path: /vnic/LanConnectivityPolicies
         query_params:
           $filter: "Name eq '{{ lan_connectivity_policy }}'"
       register: lan_resp
     # Get vNIC
     - name: "Get {{ vnic_name }}"
-      intersight_rest_api:
+      cisco.intersight.intersight_rest_api:
         resource_path: /vnic/EthIfs
         query_params:
           $filter: "Name eq '{{ vnic_name }}' and LanConnectivityPolicy.Moid eq '{{ lan_resp.api_response.Moid }}'"
@@ -50,7 +50,7 @@
         loop_var: vnic_name
     # Attach vNIC to template
     - name: "POST to attach vNIC to template"
-      intersight_rest_api:
+      cisco.intersight.intersight_rest_api:
         resource_path: /bulk/Requests
         update_method: post
         api_body: {

@@ -1,4 +1,5 @@
 ---
-- block:
-  - name: Run tests
-    include_tasks: tests.yml
+- name: Run intersight imc access policy tests 1
+  block:
+    - name: Run tests
+      ansible.builtin.include_tasks: tests.yml

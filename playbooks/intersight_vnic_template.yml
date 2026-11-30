@@ -112,14 +112,14 @@
       register: template_resp
     # Get LAN Connectivity Policy Moid
     - name: "Get LAN Connectivity Policy Moid"
-      intersight_rest_api:
+      cisco.intersight.intersight_rest_api:
         resource_path: /vnic/LanConnectivityPolicies
         query_params:
           $filter: "Name eq '{{ lan_connectivity_policy }}'"
       register: lan_resp
     # Check if vNIC exists
-    - name: "Get {{ vnic_name }} Moid"
-      intersight_rest_api:
+    - name: "Get vNIC Moid for {{ vnic_name }}"
+      cisco.intersight.intersight_rest_api:
         resource_path: /vnic/EthIfs
         query_params:
           $filter: "Name eq '{{ vnic_name }}' and LanConnectivityPolicy.Moid eq '{{ lan_resp.api_response.Moid }}'"
@@ -129,7 +129,7 @@
         loop_var: vnic_name
     # Derive profiles from template (if profiles don't already exist)
     - name: "POST to derive vNICs"
-      intersight_rest_api:
+      cisco.intersight.intersight_rest_api:
         resource_path: /bulk/MoCloners
         update_method: post
         api_body: {
@@ -160,7 +160,7 @@
         label: "{{ item.vnic_name }}"
     # POST updates to derived profiles if template was changed
     - name: "POST to update vNICs"
-      intersight_rest_api:
+      cisco.intersight.intersight_rest_api:
         resource_path: /bulk/MoMergers
         update_method: post
         api_body: {

@@ -50,11 +50,11 @@
     # Configure profiles specific to server (run for each server in the inventory)
     #
     # Set mode to Standalone if not defined or set to IntersightStandalone
-    - name: Set Management Mode to Standalone or FIAttached
+    - name: Set management mode to Standalone
       ansible.builtin.set_fact:
         mode: Standalone
       when: mode is not defined or mode == 'IntersightStandalone'
-    - name: Set Management Mode to Standalone or FIAttached
+    - name: Set management mode to FIAttached
       ansible.builtin.set_fact:
         mode: FIAttached
       when: mode == 'Intersight'

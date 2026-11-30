@@ -1,0 +1,4 @@
+---
+trivial:
+  - Correct YAML formatting, task names, and module names in example playbooks
+    and integration tests for production lint.
