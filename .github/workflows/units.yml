@@ -1,0 +1,20 @@
+---
+name: Units
+
+on:
+  push:
+    branches:
+      - main
+      - stable-*
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  units:
+    uses: eco-ansible-content/collections-standards/.github/workflows/units.yml@49c5370064753b62b01792f25473cf58b05b5d47 # 0.0.3
