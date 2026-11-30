@@ -69,7 +69,8 @@
           {%-     set server_lookup = namespace(moid=(rack_moid or blade_moid)) -%}
           {%-     if not server_lookup.moid -%}
           {%-       for ancestor in gpu.Ancestors | default([]) -%}
-          {%-         if not server_lookup.moid and ancestor.ObjectType is defined and ancestor.ObjectType in ['compute.RackUnit', 'compute.Blade'] and ancestor.Moid is defined -%}
+          {%-         if not server_lookup.moid and ancestor.ObjectType is defined
+                    and ancestor.ObjectType in ['compute.RackUnit', 'compute.Blade'] and ancestor.Moid is defined -%}
           {%-           set server_lookup.moid = ancestor.Moid -%}
           {%-         endif -%}
           {%-       endfor -%}

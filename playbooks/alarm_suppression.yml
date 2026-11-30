@@ -23,7 +23,7 @@
         state: present
       register: "alarm_sup_retrieval"
 
-    - name: Debug Alarm Suppression Removal Results
+    - name: Display alarm suppression query result
       ansible.builtin.debug:
         msg: "{{ alarm_sup_retrieval }}"
 

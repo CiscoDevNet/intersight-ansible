@@ -21,14 +21,14 @@
     file_share: 172.28.224.77/mnt/SHARE/ISOS/HUU
   tasks:
     # Edit FW to be used as needed for server type below
-    - name: Set file name
+    - name: Set file name for C220 M4
       ansible.builtin.set_fact:
         file_name: "ucs-c220m4-huu-{{ fw_version | replace('(', '.') | replace(')', '') }}.iso"
         supported_models:
           - UCSC-C220-M4L
           - UCSC-C220-M4S
       when: model is search("UCSC-C220-M4.*")
-    - name: Set file name
+    - name: Set file name for C240 M4
       ansible.builtin.set_fact:
         file_name: "ucs-c240m4-huu-{{ fw_version | replace('(', '.') | replace(')', '') }}.iso"
         supported_models:
@@ -38,7 +38,7 @@
           - UCSC-C240-M4SNEBS
           - UCSC-C240-M4S2
       when: model is search("UCSC-C240-M4.*")
-    - name: Set file name
+    - name: Set file name for C240 M5
       ansible.builtin.set_fact:
         file_name: "ucs-c240m5-huu-{{ fw_version | replace('(', '.') | replace(')', '') }}.iso"
         supported_models:
@@ -53,7 +53,7 @@
           - HX240C-M5SD
           - HXAF240C-M5SD
       when: model is search("UCSC-C240-M5.*")
-    - name: Set file name
+    - name: Set file name for C220 M5
       ansible.builtin.set_fact:
         file_name: "ucs-c220m5-huu-{{ fw_version | replace('(', '.') | replace(')', '') }}.iso"
         supported_models:

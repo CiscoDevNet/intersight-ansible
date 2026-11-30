@@ -166,5 +166,5 @@
       delay: 60
       ignore_errors: true
     - name: Display OS install result
-      debug:
+      ansible.builtin.debug:
         msg: "OS install {{ workflow_status.api_response.Status }}"
