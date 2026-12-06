@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python
 # GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
 
 import base64
@@ -38,7 +38,7 @@ def generate_certificate(common_name, is_ca):
 
 
 def main():
-    rootca_certificate, _ = generate_certificate('test-rootca.example.com', is_ca=True)
+    rootca_certificate = generate_certificate('test-rootca.example.com', is_ca=True)[0]
     imc_certificate, imc_private_key = generate_certificate('test-imc.example.com', is_ca=False)
     print(json.dumps({
         'rootca_certificate': rootca_certificate,
